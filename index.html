@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oi lembrwbde mim api — zCPF Finder</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #0b0f19;
+            --bg-card: #131a26;
+            --border-color: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-cyan: #06b6d4;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --accent-yellow: #f59e0b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: 'JetBrains Mono', monospace;
+            padding: 2rem 1rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            border: 2px dashed var(--accent-cyan);
+            padding: 1.5rem;
+            border-radius: 8px;
+            background-color: rgba(6, 182, 212, 0.03);
+        }
+
+        h1 { color: var(--accent-cyan); font-size: 1.8rem; margin-bottom: 0.5rem; }
+        .subtitle { color: var(--text-muted); font-size: 0.9rem; }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+        @media (min-width: 768px) { .grid { grid-template-columns: 1fr 1fr; } .full-width { grid-column: span 2; } }
+
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.5rem;
+        }
+
+        .card h2 {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.5rem;
+            color: var(--accent-cyan);
+        }
+
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+        
+        input[type="text"], input[type="number"] {
+            width: 100%;
+            background-color: var(--bg-main);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 0.75rem;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            outline: none;
+        }
+        input:focus { border-color: var(--accent-cyan); }
+
+        .checkbox-group { display: flex; align-items: center; gap: 0.5rem; margin-top: 1rem; }
+        
+        button {
+            width: 100%;
+            background-color: var(--accent-cyan);
+            color: var(--bg-main);
+            border: none;
+            padding: 0.75rem;
+            border-radius: 4px;
+            font-weight: bold;
+            font-family: inherit;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        button:hover { opacity: 0.9; }
+
+        .output {
+            margin-top: 1rem;
+            background-color: var(--bg-main);
+            border-left: 4px solid var(--border-color);
+            padding: 1rem;
+            border-radius: 0 4px 4px 0;
+            font-size: 0.9rem;
+            display: none;
+        }
+        .output.error { border-left-color: var(--accent-red); color: #fca5a5; }
+        .output.success { border-left-color: var(--accent-green); }
+
+        /* Estilos do Terminal e Filtro */
+        .terminal-header {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+        @media (min-width: 500px) {
+            .terminal-header { flex-direction: row; align-items: center; justify-content: space-between; }
+        }
+
+        .filter-box {
+            max-width: 300px;
+        }
+
+        .terminal-box {
+            background-color: #05070c;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            height: 320px;
+            overflow-y: auto;
+            padding: 1rem;
+            font-size: 0.85rem;
+            color: #38bdf8;
+        }
+        .log-line { 
+            margin-bottom: 0.4rem; 
+            display: flex; 
+            align-items: center; 
+            flex-wrap: wrap; 
+            gap: 0.5rem;
+        }
+        .log-hit { color: var(--accent-green); font-weight: bold; }
+        
+        /* Botão de Copiar Moderno */
+        .btn-copiar {
+            background-color: #1e293b;
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+            padding: 2px 6px;
+            font-size: 0.75rem;
+            border-radius: 4px;
+            cursor: pointer;
+            width: auto;
+            display: inline-flex;
+            align-items: center;
+            transition: all 0.2s;
+        }
+        .btn-copiar:hover {
+            background-color: var(--accent-cyan);
+            color: var(--bg-main);
+            border-color: var(--accent-cyan);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>API lembradora de mim</h1>
+        <p class="subtitle">Antônio BACANARIOS, Elliot era um jovem garoto de programa</p>
+    </header>
+
+    <div class="grid">
+        <div class="card">
+            <h2>[1] Calcular Dígitos Verificadores</h2>
+            <div class="form-group">
+                <label>Insira os 9 primeiros dígitos numéricos:</label>
+                <input type="text" id="calc-input" placeholder="Ex: 143452217" maxlength="9">
+            </div>
+            <button id="btn-calcular">Calcular Estrutura</button>
+            <div id="calc-output" class="output"></div>
+        </div>
+
+        <div class="card">
+            <h2>[2] Parâmetros do Engine por Máscara</h2>
+            <div class="form-group">
+                <label>Máscara Alvo:</label>
+                <input type="text" id="mask-input" placeholder="Ex: XXX.452.217-XX" value="XXX.452.217-XX">
+            </div>
+            <div class="form-group">
+                <label>Workers Paralelos:</label>
+                <input type="number" id="workers-input" value="20">
+            </div>
+            <div class="checkbox-group">
+                <input type="checkbox" id="pw-input">
+                <label for="pw-input">Forçar emulação via Playwright (Anti-Bot)</label>
+            </div>
+            <button id="btn-varrer" style="margin-top:1.25rem; background-color: var(--accent-yellow); color:#000;">Executar Varredura</button>
+        </div>
+
+        <div class="card full-width">
+            <div class="terminal-header">
+                <h2>Console Web de Monitoramento</h2>
+                <input type="text" id="filtro-nome" class="filter-box" placeholder=" Filtrar por Nome...">
+            </div>
+            <div id="terminal" class="terminal-box">
+                <div class="log-line" data-searchable="false">> Barramento pronto para receber injeções...</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const terminal = document.getElementById('terminal');
+    const filtroNome = document.getElementById('filtro-nome');
+
+    // Função de Log Atualizada
+    function log(msg, type='', searchText='') {
+        const div = document.createElement('div');
+        div.className = 'log-line';
+        
+        // Se for um registro pesquisável, adicionamos o atributo correspondente
+        if (searchText) {
+            div.setAttribute('data-name', searchText.toLowerCase());
+        } else if (type === 'hit' || type === 'miss') {
+            div.setAttribute('data-searchable', 'true');
+        } else {
+            div.setAttribute('data-searchable', 'false');
+        }
+        
+        if(type === 'hit') {
+            div.innerHTML = msg;
+        } else {
+            div.textContent = msg;
+        }
+        
+        terminal.appendChild(div);
+        terminal.scrollTop = terminal.scrollHeight;
+        
+        // Força a aplicação do filtro atual na nova linha adicionada
+        aplicarFiltro();
+    }
+
+    // Função Global de Cópia Rápida
+    function copiarTexto(botao, texto) {
+        navigator.clipboard.writeText(texto).then(() => {
+            const originalText = botao.textContent;
+            botao.textContent = 'Copiado!';
+            botao.style.backgroundColor = 'var(--accent-green)';
+            botao.style.color = '#000';
+            setTimeout(() => {
+                botao.textContent = originalText;
+                botao.style.backgroundColor = '';
+                botao.style.color = '';
+            }, 1200);
+        }).catch(err => {
+            console.error('Erro ao copiar: ', err);
+        });
+    }
+
+    // Sistema de Filtro em Tempo Real
+    function aplicarFiltro() {
+        const termo = filtroNome.value.toLowerCase().strip();
+        const linhas = terminal.querySelectorAll('.log-line');
+        
+        linhas.forEach(linha => {
+            // Ignora linhas de sistema (ex: cabeçalhos do terminal)
+            if (linha.getAttribute('data-searchable') === 'false') return;
+            
+            const nomeAtributo = linha.getAttribute('data-name') || '';
+            if (nomeAtributo.includes(termo)) {
+                linha.style.display = 'flex';
+            } else {
+                linha.style.display = 'none';
+            }
+        });
+    }
+
+    filtroNome.addEventListener('input', aplicarFiltro);
+
+    // Método auxiliar para limpar espaços extras das strings no input do JS
+    if (!String.prototype.strip) {
+        String.prototype.strip = function () { return this.replace(/^\s+|\s+$/g, ''); };
+    }
+
+    // Evento Calcular
+    document.getElementById('btn-calcular').addEventListener('click', async () => {
+        const input = document.getElementById('calc-input').value;
+        const outBox = document.getElementById('calc-output');
+        outBox.style.display = 'none';
+
+        if(!input) return;
+
+        try {
+            const resp = await fetch('/api/calcular', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ cpf: input })
+            });
+            const data = await resp.json();
+
+            if(!data.success) {
+                outBox.textContent = `[ERRO] ${data.error}`;
+                outBox.className = 'output error';
+            } else {
+                outBox.innerHTML = `Radical Base: ${data.radical}<br>Dígitos: ${data.d1} e ${data.d2}<br><span style="color:var(--accent-green)">Estruturado: ${data.completo}</span>`;
+                outBox.className = 'output success';
+                log(`> [MATH] Calculado com sucesso: ${data.completo}`);
+            }
+            outBox.style.display = 'block';
+        } catch(e) { console.error(e); }
+    });
+
+    // Evento Varrer Máscara
+    document.getElementById('btn-varrer').addEventListener('click', async () => {
+        const mask = document.getElementById('mask-input').value;
+        const workers = document.getElementById('workers-input').value;
+        const force_pw = document.getElementById('pw-input').checked;
+
+        log(`\n==== INICIANDO MAPEAMENTO VIA MÁSCARA: ${mask} ====`);
+        log(`> Executando lote no servidor central... aguarde.`);
+
+        try {
+            const resp = await fetch('/api/varrer', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mask, workers, force_pw })
+            });
+            const data = await resp.json();
+
+            if(!data.success) {
+                log(`[ERRO] ${data.error}`);
+            } else {
+                log(`> Total de combinações processadas: ${data.total}`);
+                
+                data.resultados.forEach((res, i) => {
+                    let num = String(i + 1).padStart(4, '0');
+                    if (res.nome) {
+                        // Linha montada com o botão Copiar injetando a string inteira formatada
+                        let strCompleta = `${res.cpf} — ${res.nome}`;
+                        let htmlMsg = `[${num}] ${res.cpf} <span class="log-hit">✓ HIT</span> — ${res.nome} ` +
+                                      `<button class="btn-copiar" onclick="copiarTexto(this, '${strCompleta}')"> Copiar</button>`;
+                        
+                        log(htmlMsg, 'hit', res.nome);
+                    } else {
+                        log(`[${num}] ${res.cpf} ... n/a`, 'miss');
+                    }
+                });
+                log(`> Varredura finalizada.`);
+            }
+        } catch(e) { log(`[ERRO] Falha de comunicação.`); }
+    });
+</script>
+</body>
+</html>
